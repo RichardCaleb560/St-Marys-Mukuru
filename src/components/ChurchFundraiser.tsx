@@ -185,11 +185,7 @@ const ChurchFundraiser: React.FC = () => {
                 <h3>Route</h3>
                 <p className='text-gray-900'><strong>5km scenic walk</strong> through Mukuru<br />Starting and ending at the church</p>
               </div>
-              <div className="detail-card">
-                <i className="fas fa-users"></i>
-                <h3>Participation</h3>
-                <p className='text-gray-900'>Open to all ages and abilities<br /><strong>Registration fee: KES 500</strong></p>
-              </div>
+          
             </div>
           </div>
         </section>
@@ -321,7 +317,7 @@ const ChurchFundraiser: React.FC = () => {
                 <div className="product-info">
                   <h3>Charity Walk T-Shirt (Adult)</h3>
                   <p className='text-gray-900'>High-quality cotton t-shirt with the St. Mary's Charity Walk design. Available in sizes S, M, L, XL.</p>
-                  <p className="price">KES 800</p>
+                  <p className="price">KES 2,000</p>
                   <button 
                     className="buy-button" 
                     onClick={() => handleProductPurchase('Charity Walk T-Shirt (Adult)', 'KES 800')}
@@ -337,7 +333,7 @@ const ChurchFundraiser: React.FC = () => {
                 <div className="product-info">
                   <h3>Charity Walk T-Shirt (Youth)</h3>
                   <p className='text-gray-900'>Perfect for younger participants. Available in sizes for children and teenagers.</p>
-                  <p className="price">KES 600</p>
+                  <p className="price">KES 1,500</p>
                   <button 
                     className="buy-button" 
                     onClick={() => handleProductPurchase('Charity Walk T-Shirt (Youth)', 'KES 600')}
@@ -351,9 +347,28 @@ const ChurchFundraiser: React.FC = () => {
                   <i className="fas fa-tshirt"></i>
                 </div>
                 <div className="product-info">
-                  <h3>Premium Polo Shirt</h3>
-                  <p className='text-gray-900'>For those who prefer a more formal look. Made with premium materials.</p>
-                  <p className="price">KES 1,200</p>
+                  <h3>Children
+                  </h3>
+                  <p className='text-gray-900'>Kids below the age of 11. Shirts are available in all sizes</p>
+                  <p className="price">KES 1,000</p>
+                  <button 
+                    className="buy-button" 
+                    onClick={() => handleProductPurchase('Premium Polo Shirt', 'KES 1,200')}
+                  >
+                    Add to Cart
+                  </button>
+                </div>
+              </div>
+
+              <div className="product-card">
+                <div className="product-image">
+                  <i className="fas fa-tshirt"></i>
+                </div>
+                <div className="product-info">
+                  <h3>Couples
+                  </h3>
+                  <p className='text-gray-900'>Comes with 2- Adult shirts plus 2- Kids shirt</p>
+                  <p className="price">KES 4,000</p>
                   <button 
                     className="buy-button" 
                     onClick={() => handleProductPurchase('Premium Polo Shirt', 'KES 1,200')}
@@ -653,6 +668,7 @@ const ChurchFundraiser: React.FC = () => {
           flex-wrap: wrap;
           align-items: center;
           gap: 40px;
+          background-image:
         }
         
         .about-text {

@@ -1,4 +1,4 @@
-import ChurchFundraiser from "@/components/ChurchFundraiser";
+import ChurchFundraiser from "@/components/ChurchFundraiser/ChurchFundraiser";
 
 export default function Home() {
   return (
