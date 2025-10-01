@@ -9,6 +9,7 @@ interface Product {
   price: number;
   description: string;
   image: string;
+  category: 'adult' | 'youth' | 'children';
 }
 
 interface STKPushResponse {
@@ -31,45 +32,40 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
+  const [selectedSize, setSelectedSize] = useState<string>('');
 
   const products: Product[] = [
     {
       name: "Charity Walk T-Shirt (Adult)",
       price: 2000,
-      description: "High-quality cotton t-shirt with the St. Mary's Charity Walk design. Available in sizes S, M, L, XL.",
-      image: "/Merchandise/Adult.png"
+      description: "High-quality cotton t-shirt with the St. Mary's Charity Walk design. Available in sizes S, M, L, XL, XXL.",
+      image: "/Merchandise/Adult.png",
+      category: 'adult'
     },
     {
       name: "Charity Walk T-Shirt (Youth)",
       price: 1500,
-      description: "Perfect for younger participants. Available in sizes for children and teenagers.",
-      image: "/Merchandise/youth.png"
+      description: "For our Future, The Youths. Also Available in all sizes.",
+      image: "/Merchandise/youth.png",
+      category: 'youth'
     },
     {
       name: "Children T-Shirt",
       price: 1000,
-      description: "Kids below the age of 11. Shirts are available in all sizes",
-      image: "/Merchandise/kid.png"
+      description: "Perfect for younger participants below the age of 11",
+      image: "/Merchandise/kid.png",
+      category: 'children'
     },
-    
-    {
-      name: "Couple Pack",
-      price: 3500,
-      description: "Comes with Two Adult shirts with the size of your choice",
-      image: "/Merchandise/coupless.png"
-    },
-    {
-      name: "Family Pack",
-      price: 5000,
-      description: "Comes with 2 Adult shirts plus 2 Kids shirts",
-      image: "/Merchandise/kid.png"
-    }
   ];
+
+  // Size options for Adult and Youth shirts
+  const sizeOptions = ['S', 'M', 'L', 'XL', 'XXL'];
 
   const handlePurchaseClick = (product: Product) => {
     setSelectedProduct(product);
     setQuantity(1);
     setPhoneNumber('');
+    setSelectedSize('');
     setStatusMessage(null);
     setPurchaseModalOpen(true);
   };
@@ -79,6 +75,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
     setSelectedProduct(null);
     setIsProcessing(false);
     setStatusMessage(null);
+    setSelectedSize('');
   };
 
   const isValidPhone = (phone: string): boolean => {
@@ -120,9 +117,19 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
       return;
     }
 
+    // Check if size is required but not selected
+    if ((selectedProduct.category === 'adult' || selectedProduct.category === 'youth') && !selectedSize) {
+      showStatusMessage('Please select a size for your t-shirt', 'error');
+      return;
+    }
+
     setIsProcessing(true);
     const totalAmount = selectedProduct.price * quantity;
     const formattedPhone = formatPhoneNumber(phoneNumber);
+
+    // Include size in transaction description if applicable
+    const sizeInfo = selectedSize ? `, Size: ${selectedSize}` : '';
+    const transactionDesc = `Purchase of ${quantity} ${selectedProduct.name}${sizeInfo}`;
 
     try {
       showStatusMessage('Initiating M-Pesa payment...', 'success');
@@ -136,7 +143,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           phoneNumber: formattedPhone,
           amount: totalAmount,
           accountReference: 'TShirt Purchase',
-          transactionDesc: `Purchase of ${quantity} ${selectedProduct.name}`,
+          transactionDesc: transactionDesc,
         }),
       });
 
@@ -147,8 +154,9 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
       }
 
       if (result.success && result.data) {
+        const sizeMessage = selectedSize ? ` (Size: ${selectedSize})` : '';
         showStatusMessage(
-          `STK push sent to ${phoneNumber}. Please check your phone to complete payment of KES ${totalAmount}.`, 
+          `STK push sent to ${phoneNumber}. Please check your phone to complete payment of KES ${totalAmount} for ${quantity} ${selectedProduct.name}${sizeMessage}.`, 
           'success'
         );
         
@@ -229,6 +237,25 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
                 </div>
               </div>
 
+              {/* Size Selection - Only for Adult and Youth */}
+              {(selectedProduct.category === 'adult' || selectedProduct.category === 'youth') && (
+                <div className="form-group">
+                  <label htmlFor="size">Select Size</label>
+                  <div className="size-options">
+                    {sizeOptions.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        className={`size-option ${selectedSize === size ? 'selected' : ''}`}
+                        onClick={() => setSelectedSize(size)}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="form-group">
                 <label htmlFor="quantity">Quantity</label>
                 <div className="quantity-selector">
@@ -284,7 +311,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
               <button 
                 className="stk-button"
                 onClick={handleStkPush}
-                disabled={isProcessing || !phoneNumber}
+                disabled={isProcessing || !phoneNumber || ((selectedProduct.category === 'adult' || selectedProduct.category === 'youth') && !selectedSize)}
               >
                 {isProcessing ? 'Processing...' : `Pay with M-Pesa - KES ${totalAmount.toLocaleString()}`}
               </button>
@@ -292,7 +319,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
               <div className="payment-instructions">
                 <p><strong>How to pay:</strong></p>
                 <ol>
-                <li>Confirm the Quantity of shirt you want to purchase</li>
+                  <li>{(selectedProduct.category === 'adult' || selectedProduct.category === 'youth') ? 'Select your preferred size and ' : ''}Confirm the quantity of shirt(s) you want to purchase</li>
                   <li>Enter your M-Pesa registered phone number</li>
                   <li>Click "Pay with M-Pesa"</li>
                   <li>Check your phone for STK push prompt</li>
@@ -550,6 +577,35 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           font-size: 0.8rem;
         }
         
+        /* Size Options Styles */
+        .size-options {
+          display: flex;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        
+        .size-option {
+          padding: 10px 15px;
+          border: 2px solid #ddd;
+          background-color: white;
+          border-radius: 5px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          font-weight: 600;
+          color: #495057;
+        }
+        
+        .size-option:hover {
+          border-color: #1a4b8c;
+          background-color: #f8f9fa;
+        }
+        
+        .size-option.selected {
+          border-color: #1a4b8c;
+          background-color: #1a4b8c;
+          color: white;
+        }
+        
         .quantity-selector {
           display: flex;
           align-items: center;
@@ -655,6 +711,35 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
 
         .payment-instructions li {
           margin-bottom: 5px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+          .modal-content {
+            padding: 20px;
+            margin: 10px;
+          }
+          
+          .size-options {
+            gap: 8px;
+          }
+          
+          .size-option {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .size-options {
+            justify-content: center;
+          }
+          
+          .size-option {
+            flex: 1;
+            min-width: 50px;
+            text-align: center;
+          }
         }
       `}</style>
     </>

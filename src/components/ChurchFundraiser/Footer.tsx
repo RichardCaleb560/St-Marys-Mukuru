@@ -1,5 +1,7 @@
-// components/Footer/Footer.tsx
+import "@fortawesome/fontawesome-free/css/all.min.css";
+
 import React from 'react';
+
 
 const Footer: React.FC = () => {
   return (
@@ -10,8 +12,8 @@ const Footer: React.FC = () => {
             <h3>Contact Us</h3>
             <div className="contact-info">
               <p><i className="fas fa-map-marker-alt"></i> St. Mary's Catholic Parish, Mukuru, Nairobi</p>
-              <p><i className="fas fa-phone"></i> +254 700 000 000</p>
-              <p><i className="fas fa-envelope"></i> info@stmarysmukuru.org</p>
+              <p><i className="fas fa-phone"></i> +254 700 895 024 | 0768-578-156</p>
+              <p><i className="fas fa-envelope"></i> st.maryscparishmukuru@gmail.com</p>
             </div>
           </div>
           <div className="footer-section">
@@ -58,6 +60,7 @@ const Footer: React.FC = () => {
           flex: 1;
           min-width: 250px;
         }
+          
         
         .footer-section h3 {
           margin-bottom: 20px;
@@ -66,6 +69,7 @@ const Footer: React.FC = () => {
         
         .contact-info p {
           margin-bottom: 10px;
+          padding-left: 25px;
         }
         
         .footer-section ul {

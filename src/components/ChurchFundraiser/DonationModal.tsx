@@ -1,17 +1,13 @@
-
 import React, { useState } from 'react';
 
 interface DonationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  paymentMethod: 'manual' | 'stk';
-  setPaymentMethod: (method: 'manual' | 'stk') => void;
   donationData: {
     modalPhone: string;
     modalAmount: string;
   };
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleManualDonation: (isModal: boolean) => void;
   statusMessage: { text: string; type: 'success' | 'error' } | null;
 }
 
@@ -31,11 +27,8 @@ interface STKPushResponse {
 const DonationModal: React.FC<DonationModalProps> = ({
   isOpen,
   onClose,
-  paymentMethod,
-  setPaymentMethod,
   donationData,
   handleInputChange,
-  handleManualDonation,
   statusMessage
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -143,81 +136,43 @@ const DonationModal: React.FC<DonationModalProps> = ({
             &times;
           </button>
         </div>
-        <div className="payment-options">
-          <div 
-            className={`payment-option ${paymentMethod === 'manual' ? 'active' : ''} text-gray-900`}
-            onClick={() => setPaymentMethod('manual')}
-          >
-            Manual Payment
-          </div>
-          <div 
-            className={`payment-option ${paymentMethod === 'stk' ? 'active' : ''} text-gray-900`}
-            onClick={() => setPaymentMethod('stk')}
-          >
-            STK Push
-          </div>
-        </div>
         
-        {paymentMethod === 'manual' ? (
-          <div id="modal-manual-payment">
-            <div className="form-group">
-              <label className='text-gray-900' htmlFor="modal-amount">Donation Amount (KES)</label>
-              <input 
-                type="number" 
-                id="modal-amount" 
-                name="modalAmount"
-                className="form-control" 
-                placeholder="Enter amount" 
-                min="10"
-                value={donationData.modalAmount}
-                onChange={handleInputChange}
-              />
-            </div>
-            <button 
-              className="donate-btn" 
-              onClick={() => handleManualDonation(true)}
-            >
-              Proceed with Manual Payment
-            </button>
+        <div id="modal-stk-payment">
+          <div className="form-group">
+            <label className='text-gray-900' htmlFor="modal-phone">Phone Number</label>
+            <input 
+              type="tel" 
+              id="modal-phone" 
+              name="modalPhone"
+              className="form-control" 
+              placeholder="07XXXXXXXX or 2547XXXXXXXX"
+              value={donationData.modalPhone}
+              onChange={handleInputChange}
+              disabled={isProcessing}
+            />
           </div>
-        ) : (
-          <div id="modal-stk-payment">
-            <div className="form-group">
-              <label className='text-gray-900' htmlFor="modal-phone">Phone Number</label>
-              <input 
-                type="tel" 
-                id="modal-phone" 
-                name="modalPhone"
-                className="form-control" 
-                placeholder="07XXXXXXXX or 2547XXXXXXXX"
-                value={donationData.modalPhone}
-                onChange={handleInputChange}
-                disabled={isProcessing}
-              />
-            </div>
-            <div className="form-group">
-              <label className="text-gray-900" htmlFor="modal-stk-amount">Donation Amount (KES)</label>
-              <input 
-                type="number" 
-                id="modal-stk-amount" 
-                name="modalAmount"
-                className="form-control" 
-                placeholder="Enter amount" 
-                min="10"
-                value={donationData.modalAmount}
-                onChange={handleInputChange}
-                disabled={isProcessing}
-              />
-            </div>
-            <button 
-              className="donate-btn" 
-              onClick={handleStkPush}
-              disabled={isProcessing || !donationData.modalPhone || !donationData.modalAmount}
-            >
-              {isProcessing ? 'Processing...' : `Donate via M-Pesa - KES ${donationData.modalAmount || '0'}`}
-            </button>
+          <div className="form-group">
+            <label className="text-gray-900" htmlFor="modal-stk-amount">Donation Amount (KES)</label>
+            <input 
+              type="number" 
+              id="modal-stk-amount" 
+              name="modalAmount"
+              className="form-control" 
+              placeholder="Enter amount" 
+              min="10"
+              value={donationData.modalAmount}
+              onChange={handleInputChange}
+              disabled={isProcessing}
+            />
           </div>
-        )}
+          <button 
+            className="donate-btn" 
+            onClick={handleStkPush}
+            disabled={isProcessing || !donationData.modalPhone || !donationData.modalAmount}
+          >
+            {isProcessing ? 'Processing...' : `Donate via M-Pesa - KES ${donationData.modalAmount || '0'}`}
+          </button>
+        </div>
         
         {displayStatusMessage && (
           <div className={`status-message status-${displayStatusMessage.type}`}>
@@ -225,18 +180,16 @@ const DonationModal: React.FC<DonationModalProps> = ({
           </div>
         )}
 
-        {paymentMethod === 'stk' && (
-          <div className="payment-instructions">
-            <p><strong>How to donate:</strong></p>
-            <ol>
-              <li>Enter your M-Pesa registered phone number</li>
-              <li>Enter donation amount (minimum KES 10)</li>
-              <li>Click "Donate via M-Pesa"</li>
-              <li>Check your phone for STK push prompt</li>
-              <li>Enter your M-Pesa PIN to complete donation</li>
-            </ol>
-          </div>
-        )}
+        <div className="payment-instructions">
+          <p><strong>How to donate:</strong></p>
+          <ol>
+            <li>Enter your M-Pesa registered phone number</li>
+            <li>Enter donation amount (minimum KES 10)</li>
+            <li>Click "Donate via M-Pesa"</li>
+            <li>Check your phone for STK push prompt</li>
+            <li>Enter your M-Pesa PIN to complete donation</li>
+          </ol>
+        </div>
       </div>
 
       <style jsx>{`
@@ -297,34 +250,6 @@ const DonationModal: React.FC<DonationModalProps> = ({
         
         .close-modal:hover {
           color: #495057;
-        }
-        
-        .payment-options {
-          display: flex;
-          margin-bottom: 20px;
-          border-radius: 5px;
-          overflow: hidden;
-          border: 1px solid #ddd;
-        }
-        
-        .payment-option {
-          flex: 1;
-          text-align: center;
-          padding: 10px;
-          background-color: #f8f9fa;
-          cursor: pointer;
-          transition: background-color 0.3s;
-          color: #333;
-          font-weight: 500;
-        }
-        
-        .payment-option.active {
-          background-color: #1a4b8c;
-          color: white;
-        }
-        
-        .payment-option:not(:last-child) {
-          border-right: 1px solid #ddd;
         }
         
         .form-group {

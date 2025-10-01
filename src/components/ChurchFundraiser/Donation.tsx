@@ -2,14 +2,11 @@
 import React, { useState } from 'react';
 
 interface DonationProps {
-  paymentMethod: 'manual' | 'stk';
-  setPaymentMethod: (method: 'manual' | 'stk') => void;
   donationData: {
     phone: string;
     amount: string;
   };
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleManualDonation: (isModal: boolean) => void;
   statusMessage: { text: string; type: 'success' | 'error' } | null;
 }
 
@@ -27,11 +24,8 @@ interface STKPushResponse {
 }
 
 const Donation: React.FC<DonationProps> = ({
-  paymentMethod,
-  setPaymentMethod,
   donationData,
   handleInputChange,
-  handleManualDonation,
   statusMessage
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -156,81 +150,43 @@ const Donation: React.FC<DonationProps> = ({
             </p>
             
             <div className="donation-form">
-              <div className="payment-options">
-                <div 
-                  className={`payment-option ${paymentMethod === 'manual' ? 'active' : ''} text-gray-900`}
-                  onClick={() => setPaymentMethod('manual')}
-                >
-                  Manual Payment
+              <div className="stk-payment-section">
+                <h4>Quick Donation via STK Push</h4>
+                <div className="form-group">
+                  <label className='text-gray-900' htmlFor="phone">Phone Number</label>
+                  <input 
+                    type="tel" 
+                    id="phone" 
+                    name="phone"
+                    className="form-control" 
+                    placeholder="07XXXXXXXX or 2547XXXXXXXX"
+                    value={donationData.phone}
+                    onChange={handleInputChange}
+                    disabled={isProcessing}
+                  />
                 </div>
-                <div 
-                  className={`payment-option ${paymentMethod === 'stk' ? 'active' : ''} text-gray-900`}
-                  onClick={() => setPaymentMethod('stk')}
-                >
-                  STK Push
+                <div className="form-group">
+                  <label className='text-gray-900' htmlFor="amount">Donation Amount (KES)</label>
+                  <input 
+                    type="number" 
+                    id="amount" 
+                    name="amount"
+                    className="form-control" 
+                    placeholder="Enter amount" 
+                    min="10"
+                    value={donationData.amount}
+                    onChange={handleInputChange}
+                    disabled={isProcessing}
+                  />
                 </div>
+                <button 
+                  className="donate-btn" 
+                  onClick={handleStkPush}
+                  disabled={isProcessing || !donationData.phone || !donationData.amount}
+                >
+                  {isProcessing ? 'Processing...' : `Donate via M-Pesa - KES ${donationData.amount || '0'}`}
+                </button>
               </div>
-              
-              {paymentMethod === 'manual' ? (
-                <div id="manual-payment">
-                  <div className="form-group">
-                    <label className='text-gray-900' htmlFor="amount">Donation Amount (KES)</label>
-                    <input 
-                      type="number" 
-                      id="amount" 
-                      name="amount"
-                      className="form-control" 
-                      placeholder="Enter amount" 
-                      min="10"
-                      value={donationData.amount}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                  <button 
-                    className="donate-btn" 
-                    onClick={() => handleManualDonation(false)}
-                  >
-                    Proceed with Manual Payment
-                  </button>
-                </div>
-              ) : (
-                <div id="stk-payment">
-                  <div className="form-group">
-                    <label className='text-gray-900' htmlFor="phone">Phone Number</label>
-                    <input 
-                      type="tel" 
-                      id="phone" 
-                      name="phone"
-                      className="form-control" 
-                      placeholder="07XXXXXXXX or 2547XXXXXXXX"
-                      value={donationData.phone}
-                      onChange={handleInputChange}
-                      disabled={isProcessing}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className='text-gray-900' htmlFor="stk-amount">Donation Amount (KES)</label>
-                    <input 
-                      type="number" 
-                      id="stk-amount" 
-                      name="amount"
-                      className="form-control" 
-                      placeholder="Enter amount" 
-                      min="10"
-                      value={donationData.amount}
-                      onChange={handleInputChange}
-                      disabled={isProcessing}
-                    />
-                  </div>
-                  <button 
-                    className="donate-btn" 
-                    onClick={handleStkPush}
-                    disabled={isProcessing || !donationData.phone || !donationData.amount}
-                  >
-                    {isProcessing ? 'Processing...' : `Donate via M-Pesa - KES ${donationData.amount || '0'}`}
-                  </button>
-                </div>
-              )}
               
               {displayStatusMessage && (
                 <div className={`status-message status-${displayStatusMessage.type}`}>
@@ -238,18 +194,16 @@ const Donation: React.FC<DonationProps> = ({
                 </div>
               )}
 
-              {paymentMethod === 'stk' && (
-                <div className="payment-instructions">
-                  <p><strong>How to donate:</strong></p>
-                  <ol>
-                    <li>Enter your M-Pesa registered phone number</li>
-                    <li>Enter donation amount (minimum KES 10)</li>
-                    <li>Click "Donate via M-Pesa"</li>
-                    <li>Check your phone for STK push prompt</li>
-                    <li>Enter your M-Pesa PIN to complete donation</li>
-                  </ol>
-                </div>
-              )}
+              <div className="payment-instructions">
+                <p><strong>How to donate via STK Push:</strong></p>
+                <ol>
+                  <li>Enter your M-Pesa registered phone number</li>
+                  <li>Enter donation amount (minimum KES 10)</li>
+                  <li>Click "Donate via M-Pesa"</li>
+                  <li>Check your phone for STK push prompt</li>
+                  <li>Enter your M-Pesa PIN to complete donation</li>
+                </ol>
+              </div>
             </div>
           </div>
         </div>
@@ -284,6 +238,12 @@ const Donation: React.FC<DonationProps> = ({
           text-align: center;
         }
         
+        .donation-card h4 {
+          color: #1a4b8c;
+          margin-bottom: 15px;
+          text-align: center;
+        }
+        
         .payment-info {
           background-color: #f8f9fa;
           padding: 20px;
@@ -307,8 +267,16 @@ const Donation: React.FC<DonationProps> = ({
           margin-top: 20px;
         }
         
+        .stk-payment-section {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+        
         .form-group {
-          margin-bottom: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
         }
         
         .form-group label {
@@ -360,34 +328,6 @@ const Donation: React.FC<DonationProps> = ({
           background-color: #6c757d;
           cursor: not-allowed;
           opacity: 0.6;
-        }
-        
-        .payment-options {
-          display: flex;
-          margin-bottom: 20px;
-          border-radius: 5px;
-          overflow: hidden;
-          border: 1px solid #ddd;
-        }
-        
-        .payment-option {
-          flex: 1;
-          text-align: center;
-          padding: 10px;
-          background-color: #f8f9fa;
-          cursor: pointer;
-          transition: background-color 0.3s;
-          color: #333;
-          font-weight: 500;
-        }
-        
-        .payment-option.active {
-          background-color: #1a4b8c;
-          color: white;
-        }
-        
-        .payment-option:not(:last-child) {
-          border-right: 1px solid #ddd;
         }
         
         .status-message {

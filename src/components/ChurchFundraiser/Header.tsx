@@ -13,7 +13,7 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
           <i className="fas fa-church"></i>
         </div>
         <h1 className="church-name">St. Mary's Catholic Parish Mukuru</h1>
-        <p className="tagline">Step To Faith - For Church Construction</p>
+        <p className="tagline">Step In Faith - For Church Construction</p>
         
         <div className="header-content">
           <h2 className="event-title">Charity Walk</h2>

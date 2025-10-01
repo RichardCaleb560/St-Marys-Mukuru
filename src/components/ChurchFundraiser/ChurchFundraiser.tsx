@@ -12,7 +12,6 @@ import Footer from './Footer';
 import DonationModal from './DonationModal';
 
 const ChurchFundraiser: React.FC = () => {
-  const [paymentMethod, setPaymentMethod] = useState<'manual' | 'stk'>('manual');
   const [modalOpen, setModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
   const [modalStatusMessage, setModalStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
@@ -43,25 +42,6 @@ const ChurchFundraiser: React.FC = () => {
     }
   };
 
-  const handleManualDonation = (isModal: boolean = false) => {
-    const amount = isModal ? donationData.modalAmount : donationData.amount;
-    
-    if (!amount || parseInt(amount) < 10) {
-      showStatusMessage('Please enter a valid amount (minimum KES 10)', 'error', isModal);
-      return;
-    }
-    
-    showStatusMessage(
-      `Thank you! Please use Paybill 4089583 and Account "Church Construction" to send KES ${amount}.`, 
-      'success', 
-      isModal
-    );
-    
-    if (isModal) {
-      setTimeout(() => setModalOpen(false), 3000);
-    }
-  };
-
   const handleProductPurchase = (productName: string, price: string) => {
     // This will now be handled by the Merchandise component with real STK push
     console.log(`Product purchase initiated: ${productName} - ${price}`);
@@ -81,11 +61,8 @@ const ChurchFundraiser: React.FC = () => {
         <About />
         <EventDetail />
         <Donation 
-          paymentMethod={paymentMethod}
-          setPaymentMethod={setPaymentMethod}
           donationData={donationData}
           handleInputChange={handleInputChange}
-          handleManualDonation={handleManualDonation}
           statusMessage={statusMessage}
         />
         <Merchandise onProductPurchase={handleProductPurchase} />
@@ -94,11 +71,8 @@ const ChurchFundraiser: React.FC = () => {
         <DonationModal 
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
-          paymentMethod={paymentMethod}
-          setPaymentMethod={setPaymentMethod}
           donationData={donationData}
           handleInputChange={handleInputChange}
-          handleManualDonation={handleManualDonation}
           statusMessage={modalStatusMessage}
         />
       </div>
