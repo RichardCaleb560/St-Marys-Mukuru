@@ -5,45 +5,32 @@ export async function POST(request: NextRequest) {
   try {
     const callbackData = await request.json();
 
-    // Log the callback data for debugging
-    console.log('M-Pesa Callback received:', JSON.stringify(callbackData, null, 2));
+    // Log the callback for debugging
+    console.log('M-Pesa Callback:', JSON.stringify(callbackData, null, 2));
 
     // Process the callback data
-    const resultCode = callbackData?.Body?.stkCallback?.ResultCode;
-    const resultDesc = callbackData?.Body?.stkCallback?.ResultDesc;
-    const checkoutId = callbackData?.Body?.stkCallback?.CheckoutRequestID;
+    const resultCode = callbackData.Body.stkCallback.ResultCode;
+    const resultDesc = callbackData.Body.stkCallback.ResultDesc;
 
     if (resultCode === 0) {
-      // Payment was successful
-      const callbackMetadata = callbackData?.Body?.stkCallback?.CallbackMetadata?.Item || [];
+      // Successful payment
+      const callbackMetadata = callbackData.Body.stkCallback.CallbackMetadata;
+      const items = callbackMetadata.Item;
       
-      const amount = callbackMetadata.find((item: any) => item.Name === 'Amount')?.Value;
-      const mpesaReceiptNumber = callbackMetadata.find((item: any) => item.Name === 'MpesaReceiptNumber')?.Value;
-      const phoneNumber = callbackMetadata.find((item: any) => item.Name === 'PhoneNumber')?.Value;
-      const transactionDate = callbackMetadata.find((item: any) => item.Name === 'TransactionDate')?.Value;
+      const amount = items.find((item: any) => item.Name === 'Amount')?.Value;
+      const mpesaReceiptNumber = items.find((item: any) => item.Name === 'MpesaReceiptNumber')?.Value;
+      const phoneNumber = items.find((item: any) => item.Name === 'PhoneNumber')?.Value;
 
+      // TODO: Update your database with the payment details
       console.log('Payment successful:', {
         amount,
         mpesaReceiptNumber,
-        phoneNumber,
-        transactionDate,
-        checkoutId
+        phoneNumber
       });
-
-      // TODO: Update your database here
-      // Save the transaction details to your database
-      // Mark order as paid, send confirmation email, etc.
 
     } else {
-      // Payment failed
-      console.log('Payment failed:', {
-        resultCode,
-        resultDesc,
-        checkoutId
-      });
-
-      // TODO: Update your database here
-      // Mark transaction as failed, notify user, etc.
+      // Failed payment
+      console.log('Payment failed:', resultDesc);
     }
 
     // Always return success to M-Pesa
@@ -55,7 +42,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Callback processing error:', error);
     
-    // Still return success to M-Pesa even if we have processing errors
+    // Still return success to M-Pesa to avoid retries
     return NextResponse.json({
       ResultCode: 0,
       ResultDesc: 'Success'

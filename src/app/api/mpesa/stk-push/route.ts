@@ -1,86 +1,85 @@
 // app/api/mpesa/stk-push/route.ts
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
-interface STKPushRequest {
-  phoneNumber: string;
-  amount: number;
-  accountReference: string;
-  transactionDesc: string;
-}
-
-export async function POST(request: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const body: STKPushRequest = await request.json();
+    const { phoneNumber, amount } = await req.json();
 
-    // Validate input
-    if (!body.phoneNumber || !body.amount || !body.accountReference) {
+    if (!phoneNumber || !amount) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { success: false, error: "Missing phoneNumber or amount" },
         { status: 400 }
       );
     }
 
-    // Format phone number (ensure it starts with 254)
-    const formattedPhone = body.phoneNumber.startsWith('254') 
-      ? body.phoneNumber 
-      : `254${body.phoneNumber.substring(1)}`;
+    // Step 1: Get access token
+    const consumerKey = process.env.MPESA_CONSUMER_KEY;
+    const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
 
-    // Get access token
-    const accessToken = await getAccessToken();
-    
-    // Make STK push request
-    const stkPushResponse = await initiateSTKPush(
-      accessToken,
-      formattedPhone,
-      body.amount,
-      body.accountReference,
-      body.transactionDesc
-    );
+    if (!consumerKey || !consumerSecret) {
+      return NextResponse.json(
+        { success: false, error: "Server configuration error" },
+        { status: 500 }
+      );
+    }
 
-    return NextResponse.json({
-      success: true,
-      data: stkPushResponse,
-      message: 'STK push initiated successfully'
+    const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
+    const tokenUrl =
+      process.env.MPESA_ENVIRONMENT === "production"
+        ? "https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials"
+        : "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials";
+
+    const tokenRes = await fetch(tokenUrl, {
+      headers: { Authorization: `Basic ${auth}` },
     });
 
-  } catch (error) {
-    console.error('STK Push error:', error);
+    if (!tokenRes.ok) {
+      const errorText = await tokenRes.text();
+      return NextResponse.json(
+        { success: false, error: "Failed to fetch access token", details: errorText },
+        { status: tokenRes.status }
+      );
+    }
+
+    const { access_token } = await tokenRes.json();
+
+    // Step 2: Call STK push helper
+    const stkResponse = await initiateSTKPush(
+      access_token,
+      phoneNumber,
+      amount,
+      "St Marys Mukuru Church Donation",
+      "Donation for church fundraiser"
+    );
+
+    // ✅ Normalize Safaricom response
+    if (stkResponse.ResponseCode === "0") {
+      return NextResponse.json({ success: true, data: stkResponse });
+    } else {
+      return NextResponse.json({
+        success: false,
+        error: stkResponse.errorMessage || "STK push failed",
+        data: stkResponse,
+      });
+    }
+  } catch (error: any) {
     return NextResponse.json(
-      { 
-        error: 'Failed to initiate STK push',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      },
+      { success: false, error: "Failed to initiate STK push", details: error.message || error },
       { status: 500 }
     );
   }
 }
 
-async function getAccessToken(): Promise<string> {
-  const consumerKey = process.env.MPESA_CONSUMER_KEY;
-  const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
-  
-  if (!consumerKey || !consumerSecret) {
-    throw new Error('M-Pesa credentials not configured');
-  }
-
-  const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
-  const url = process.env.MPESA_ENVIRONMENT === 'production' 
-    ? 'https://api.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials'
-    : 'https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials';
-
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Basic ${auth}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to get access token: ${response.statusText}`);
-  }
-
-  const data = await response.json();
-  return data.access_token;
+// helper function
+function getTimestamp(): string {
+  const now = new Date();
+  const year = now.getFullYear().toString();
+  const month = (now.getMonth() + 1).toString().padStart(2, "0");
+  const day = now.getDate().toString().padStart(2, "0");
+  const hours = now.getHours().toString().padStart(2, "0");
+  const minutes = now.getMinutes().toString().padStart(2, "0");
+  const seconds = now.getSeconds().toString().padStart(2, "0");
+  return `${year}${month}${day}${hours}${minutes}${seconds}`;
 }
 
 async function initiateSTKPush(
@@ -90,26 +89,23 @@ async function initiateSTKPush(
   accountReference: string,
   transactionDesc: string
 ) {
-  const businessShortCode = process.env.MPESA_BUSINESS_SHORTCODE;
-  const passkey = process.env.MPESA_PASSKEY;
-  const callbackUrl = process.env.MPESA_CALLBACK_URL;
+  const businessShortCode = process.env.MPESA_BUSINESS_SHORTCODE!;
+  const passkey = process.env.MPESA_PASSKEY!;
+  const callbackUrl = process.env.MPESA_CALLBACK_URL!;
 
-  if (!businessShortCode || !passkey || !callbackUrl) {
-    throw new Error('M-Pesa configuration incomplete');
-  }
+  const timestamp = getTimestamp();
+  const password = Buffer.from(businessShortCode + passkey + timestamp).toString("base64");
 
-  const timestamp = new Date().toISOString().replace(/[-:.]/g, '').slice(0, -3);
-  const password = Buffer.from(`${businessShortCode}${passkey}${timestamp}`).toString('base64');
+  const url =
+    process.env.MPESA_ENVIRONMENT === "production"
+      ? "https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest"
+      : "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest";
 
-  const stkPushUrl = process.env.MPESA_ENVIRONMENT === 'production'
-    ? 'https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest'
-    : 'https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest';
-
-  const requestBody = {
+  const payload = {
     BusinessShortCode: businessShortCode,
     Password: password,
     Timestamp: timestamp,
-    TransactionType: 'CustomerPayBillOnline',
+    TransactionType: "CustomerPayBillOnline",
     Amount: amount,
     PartyA: phoneNumber,
     PartyB: businessShortCode,
@@ -119,19 +115,15 @@ async function initiateSTKPush(
     TransactionDesc: transactionDesc,
   };
 
-  const response = await fetch(stkPushUrl, {
-    method: 'POST',
+  const response = await fetch(url, {
+    method: "POST",
     headers: {
-      'Authorization': `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
     },
-    body: JSON.stringify(requestBody),
+    body: JSON.stringify(payload),
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`STK Push failed: ${response.statusText} - ${errorText}`);
-  }
-
-  return await response.json();
+  const data = await response.json();
+  return data;
 }

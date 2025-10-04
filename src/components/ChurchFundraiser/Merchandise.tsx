@@ -59,7 +59,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
   ];
 
   // Size options for Adult and Youth shirts
-  const sizeOptions = ['S', 'M', 'L', 'XL', 'XXL'];
+  const sizeOptions = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
   const handlePurchaseClick = (product: Product) => {
     setSelectedProduct(product);
@@ -72,31 +72,78 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
 
   const closeModal = () => {
     setPurchaseModalOpen(false);
-    setSelectedProduct(null);
     setIsProcessing(false);
     setStatusMessage(null);
     setSelectedSize('');
+    setPhoneNumber('');
+    setQuantity(1);
+    
   };
 
+  // Enhanced phone validation that accepts multiple formats
   const isValidPhone = (phone: string): boolean => {
-    const phoneRegex = /^(?:254|\+254|0)?(7\d{8})$/;
-    return phoneRegex.test(phone);
+    if (!phone.trim()) return false;
+    
+    // Remove all non-digit characters
+    const digits = phone.replace(/\D/g, '');
+    
+    // Check if it's a valid Kenyan phone number
+    // Accepts: 07XXXXXXXX, 7XXXXXXXX, 2547XXXXXXXX, +2547XXXXXXXX
+    if (digits.startsWith('254') && digits.length === 12) {
+      return true;
+    } else if (digits.startsWith('0') && digits.length === 10) {
+      return true;
+    } else if (digits.startsWith('7') && digits.length === 9) {
+      return true;
+    } else if (digits.startsWith('1') && digits.length === 9) {
+      return true;
+    }
+    
+    return false;
   };
 
+  // Enhanced phone formatter that handles all patterns
   const formatPhoneNumber = (phone: string): string => {
-    // Remove any non-digit characters
+    if (!phone.trim()) return '';
+    
+    // Remove all non-digit characters
     const digits = phone.replace(/\D/g, '');
     
     // Convert to 254 format
-    if (digits.startsWith('0')) {
-      return '254' + digits.substring(1);
-    } else if (digits.startsWith('254')) {
+    if (digits.startsWith('254') && digits.length === 12) {
       return digits;
-    } else if (digits.length === 9) {
+    } else if (digits.startsWith('0') && digits.length === 10) {
+      return '254' + digits.substring(1);
+    } else if (digits.startsWith('7') && digits.length === 9) {
       return '254' + digits;
+    } else if (digits.startsWith('1') && digits.length === 9) {
+      return '254' + digits;
+    } else if (digits.startsWith('254') && digits.length > 12) {
+      return digits.substring(0, 12);
     }
     
     return digits;
+  };
+
+  // Get phone format hint based on current input
+  const getPhoneFormatHint = (phone: string): string => {
+    if (!phone) return 'Enter your M-Pesa registered phone number';
+    
+    const digits = phone.replace(/\D/g, '');
+    
+    if (digits.startsWith('254') && digits.length === 12) {
+      return '✓ Valid 254 format';
+    } else if (digits.startsWith('0') && digits.length === 10) {
+      return '✓ Valid 07 format';
+    } else if (digits.startsWith('7') && digits.length === 9) {
+      return '✓ Valid 7 format';
+    } else if (digits.startsWith('1') && digits.length === 9) {
+      return '✓ Valid 1 format';
+    } else if (digits.length > 0) {
+      return 'Enter a valid Kenyan phone number';
+    }
+    
+    return 'Formats accepted: 07XXXXXXXX, 2547XXXXXXXX, 7XXXXXXXX';
   };
 
   const showStatusMessage = (message: string, type: 'success' | 'error') => {
@@ -108,7 +155,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
     if (!selectedProduct) return;
 
     if (!phoneNumber || !isValidPhone(phoneNumber)) {
-      showStatusMessage('Please enter a valid phone number (format: 07XXXXXXXX or 2547XXXXXXXX)', 'error');
+      showStatusMessage('Please enter a valid phone number', 'error');
       return;
     }
 
@@ -164,7 +211,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
         setTimeout(() => {
           closeModal();
           onProductPurchase(selectedProduct.name, `KES ${totalAmount}`);
-        }, 5000);
+        }, 3000);
       } else {
         throw new Error(result.message || 'Payment initiation failed');
       }
@@ -181,6 +228,8 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
   };
 
   const totalAmount = selectedProduct ? selectedProduct.price * quantity : 0;
+  const isPhoneValid = phoneNumber ? isValidPhone(phoneNumber) : false;
+  const isAmountValid = totalAmount >= 10; // Minimum amount for M-Pesa
 
   return (
     <>
@@ -294,12 +343,15 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
                 <input
                   type="tel"
                   id="phone"
-                  className="form-control"
-                  placeholder="07XXXXXXXX or 2547XXXXXXXX"
+                  className={`form-control ${phoneNumber && !isPhoneValid ? 'input-error' : ''} ${isPhoneValid ? 'input-success' : ''}`}
+                  placeholder="07XXXXXXXX, 2547XXXXXXXX, or 7XXXXXXXX"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
+                  disabled={isProcessing}
                 />
-                <small className="phone-format">Format: 07XXXXXXXX or 2547XXXXXXXX</small>
+                <div className={`phone-hint ${isPhoneValid ? 'hint-success' : 'hint-normal'}`}>
+                  {getPhoneFormatHint(phoneNumber)}
+                </div>
               </div>
 
               {statusMessage && (
@@ -311,9 +363,16 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
               <button 
                 className="stk-button"
                 onClick={handleStkPush}
-                disabled={isProcessing || !phoneNumber || ((selectedProduct.category === 'adult' || selectedProduct.category === 'youth') && !selectedSize)}
+                disabled={isProcessing || !isPhoneValid || !isAmountValid || ((selectedProduct.category === 'adult' || selectedProduct.category === 'youth') && !selectedSize)}
               >
-                {isProcessing ? 'Processing...' : `Pay with M-Pesa - KES ${totalAmount.toLocaleString()}`}
+                {isProcessing ? (
+                  <>
+                    <span className="spinner"></span>
+                    Processing...
+                  </>
+                ) : (
+                  `Pay with M-Pesa - KES ${totalAmount.toLocaleString()}`
+                )}
               </button>
 
               <div className="payment-instructions">
@@ -571,10 +630,30 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           outline: none;
           border-color: #1a4b8c;
         }
+
+        .input-success {
+          border-color: #28a745;
+          box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+        }
         
-        .phone-format {
-          color: #6c757d;
+        .input-error {
+          border-color: #dc3545;
+          box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+        }
+        
+        .phone-hint {
           font-size: 0.8rem;
+          margin-top: 4px;
+          transition: color 0.3s ease;
+        }
+        
+        .hint-normal {
+          color: #6c757d;
+        }
+        
+        .hint-success {
+          color: #28a745;
+          font-weight: 500;
         }
         
         /* Size Options Styles */
@@ -666,6 +745,10 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           cursor: pointer;
           transition: background-color 0.3s;
           font-weight: 600;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
         }
         
         .stk-button:hover:not(:disabled) {
@@ -675,6 +758,20 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
         .stk-button:disabled {
           background-color: #6c757d;
           cursor: not-allowed;
+        }
+        
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid transparent;
+          border-top: 2px solid white;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
         }
         
         .status-message {

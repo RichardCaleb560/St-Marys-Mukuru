@@ -1,3 +1,4 @@
+// components/DonationModal.tsx
 import React, { useState } from 'react';
 
 interface DonationModalProps {
@@ -32,44 +33,88 @@ const DonationModal: React.FC<DonationModalProps> = ({
   statusMessage
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
-  const [localStatusMessage, setLocalStatusMessage] = useState<{text: string; type: 'success' | 'error'} | null>(null);
 
   if (!isOpen) return null;
 
+  // Enhanced phone validation that accepts multiple formats
   const isValidPhone = (phone: string): boolean => {
-    const phoneRegex = /^(?:254|\+254|0)?(7\d{8})$/;
-    return phoneRegex.test(phone);
+    if (!phone.trim()) return false;
+    
+    // Remove all non-digit characters
+    const digits = phone.replace(/\D/g, '');
+    
+    // Check if it's a valid Kenyan phone number
+    // Accepts: 07XXXXXXXX, 7XXXXXXXX, 2547XXXXXXXX, +2547XXXXXXXX
+    if (digits.startsWith('254') && digits.length === 12) {
+      return true;
+    } else if (digits.startsWith('0') && digits.length === 10) {
+      return true;
+    } else if (digits.startsWith('7') && digits.length === 9) {
+      return true;
+    } else if (digits.startsWith('1') && digits.length === 9) {
+      return true; // For numbers starting with 1 (like 1XXXXXXXX)
+    }
+    
+    return false;
   };
 
+  // Enhanced phone formatter that handles all patterns
   const formatPhoneNumber = (phone: string): string => {
-    // Remove any non-digit characters
+    if (!phone.trim()) return '';
+    
+    // Remove all non-digit characters
     const digits = phone.replace(/\D/g, '');
     
     // Convert to 254 format
-    if (digits.startsWith('0')) {
-      return '254' + digits.substring(1);
-    } else if (digits.startsWith('254')) {
-      return digits;
-    } else if (digits.length === 9) {
-      return '254' + digits;
+    if (digits.startsWith('254') && digits.length === 12) {
+      return digits; // Already in correct format
+    } else if (digits.startsWith('0') && digits.length === 10) {
+      return '254' + digits.substring(1); // Convert 07... to 2547...
+    } else if (digits.startsWith('7') && digits.length === 9) {
+      return '254' + digits; // Convert 7... to 2547...
+    } else if (digits.startsWith('1') && digits.length === 9) {
+      return '254' + digits; // Convert 1... to 2541...
+    } else if (digits.startsWith('254') && digits.length > 12) {
+      return digits.substring(0, 12); // Trim extra digits
     }
     
+    // Return original if we can't format (validation will catch this)
     return digits;
   };
 
-  const showStatusMessage = (message: string, type: 'success' | 'error') => {
-    setLocalStatusMessage({ text: message, type });
-    setTimeout(() => setLocalStatusMessage(null), 10000);
+  // Get phone format hint based on current input
+  const getPhoneFormatHint = (phone: string): string => {
+    if (!phone) return 'Enter your M-Pesa registered phone number';
+    
+    const digits = phone.replace(/\D/g, '');
+    
+    if (digits.startsWith('254') && digits.length === 12) {
+      return '✓ Valid 254 format';
+    } else if (digits.startsWith('0') && digits.length === 10) {
+      return '✓ Valid 07 format';
+    } else if (digits.startsWith('7') && digits.length === 9) {
+      return '✓ Valid 7 format';
+    } else if (digits.startsWith('1') && digits.length === 9) {
+      return '✓ Valid 1 format';
+    } else if (digits.length > 0) {
+      return 'Enter a valid Kenyan phone number';
+    }
+    
+    return 'Formats accepted: 07XXXXXXXX, 2547XXXXXXXX, 7XXXXXXXX';
   };
+
+  // Check if phone is valid for real-time UI feedback
+  const isPhoneValid = donationData.modalPhone ? isValidPhone(donationData.modalPhone) : false;
+  const isAmountValid = donationData.modalAmount && parseInt(donationData.modalAmount) >= 10;
 
   const handleStkPush = async () => {
     if (!donationData.modalPhone || !isValidPhone(donationData.modalPhone)) {
-      showStatusMessage('Please enter a valid phone number (format: 07XXXXXXXX or 2547XXXXXXXX)', 'error');
+      // Validation will be shown via UI feedback
       return;
     }
 
     if (!donationData.modalAmount || parseInt(donationData.modalAmount) < 10) {
-      showStatusMessage('Please enter a valid amount (minimum KES 10)', 'error');
+      // Validation will be shown via UI feedback
       return;
     }
 
@@ -78,8 +123,6 @@ const DonationModal: React.FC<DonationModalProps> = ({
     const formattedPhone = formatPhoneNumber(donationData.modalPhone);
 
     try {
-      showStatusMessage('Initiating M-Pesa donation...', 'success');
-
       const response = await fetch('/api/mpesa/stk-push', {
         method: 'POST',
         headers: {
@@ -100,32 +143,25 @@ const DonationModal: React.FC<DonationModalProps> = ({
       }
 
       if (result.success && result.data) {
-        showStatusMessage(
-          `STK push sent to ${donationData.modalPhone}. Please check your phone to complete your donation of KES ${amount}.`, 
-          'success'
-        );
+        // Success message will be handled by parent component
+        console.log('STK push initiated successfully:', result.data);
         
         // Close modal after successful initiation
         setTimeout(() => {
           onClose();
-        }, 5000);
+        }, 3000);
       } else {
         throw new Error(result.message || 'Donation initiation failed');
       }
 
     } catch (error) {
       console.error('STK Push error:', error);
-      showStatusMessage(
-        error instanceof Error ? error.message : 'Failed to initiate donation. Please try again.',
-        'error'
-      );
+    
+      // Error handling is managed by parent component
     } finally {
       setIsProcessing(false);
     }
   };
-
-  // Use local status message if available, otherwise use the prop
-  const displayStatusMessage = localStatusMessage || statusMessage;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -144,12 +180,15 @@ const DonationModal: React.FC<DonationModalProps> = ({
               type="tel" 
               id="modal-phone" 
               name="modalPhone"
-              className="form-control" 
-              placeholder="07XXXXXXXX or 2547XXXXXXXX"
+              className={`form-control ${donationData.modalPhone && !isPhoneValid ? 'input-error' : ''} ${isPhoneValid ? 'input-success' : ''}`}
+              placeholder="07XXXXXXXX, 2547XXXXXXXX, or 7XXXXXXXX"
               value={donationData.modalPhone}
               onChange={handleInputChange}
               disabled={isProcessing}
             />
+            <div className={`phone-hint ${isPhoneValid ? 'hint-success' : 'hint-normal'}`}>
+              {getPhoneFormatHint(donationData.modalPhone)}
+            </div>
           </div>
           <div className="form-group">
             <label className="text-gray-900" htmlFor="modal-stk-amount">Donation Amount (KES)</label>
@@ -157,26 +196,36 @@ const DonationModal: React.FC<DonationModalProps> = ({
               type="number" 
               id="modal-stk-amount" 
               name="modalAmount"
-              className="form-control" 
+              className={`form-control ${donationData.modalAmount && !isAmountValid ? 'input-error' : ''} ${isAmountValid ? 'input-success' : ''}`}
               placeholder="Enter amount" 
               min="10"
               value={donationData.modalAmount}
               onChange={handleInputChange}
               disabled={isProcessing}
             />
+            <div className="amount-hint">
+              Minimum donation: KES 10
+            </div>
           </div>
           <button 
             className="donate-btn" 
             onClick={handleStkPush}
-            disabled={isProcessing || !donationData.modalPhone || !donationData.modalAmount}
+            disabled={isProcessing || !isPhoneValid || !isAmountValid}
           >
-            {isProcessing ? 'Processing...' : `Donate via M-Pesa - KES ${donationData.modalAmount || '0'}`}
+            {isProcessing ? (
+              <>
+                <span className="spinner"></span>
+                Processing...
+              </>
+            ) : (
+              `Donate via M-Pesa - KES ${donationData.modalAmount || '0'}`
+            )}
           </button>
         </div>
         
-        {displayStatusMessage && (
-          <div className={`status-message status-${displayStatusMessage.type}`}>
-            {displayStatusMessage.text}
+        {statusMessage && (
+          <div className={`status-message status-${statusMessage.type}`}>
+            {statusMessage.text}
           </div>
         )}
 
@@ -271,7 +320,7 @@ const DonationModal: React.FC<DonationModalProps> = ({
           font-size: 1rem;
           color: #333;
           background-color: white;
-          transition: border-color 0.3s;
+          transition: all 0.3s ease;
         }
         
         .form-control:disabled {
@@ -285,6 +334,37 @@ const DonationModal: React.FC<DonationModalProps> = ({
           box-shadow: 0 0 0 2px rgba(26, 75, 140, 0.2);
         }
         
+        .input-success {
+          border-color: #28a745;
+          box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+        }
+        
+        .input-error {
+          border-color: #dc3545;
+          box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+        }
+        
+        .phone-hint {
+          font-size: 0.8rem;
+          margin-top: 4px;
+          transition: color 0.3s ease;
+        }
+        
+        .hint-normal {
+          color: #6c757d;
+        }
+        
+        .hint-success {
+          color: #28a745;
+          font-weight: 500;
+        }
+        
+        .amount-hint {
+          font-size: 0.8rem;
+          color: #6c757d;
+          margin-top: 4px;
+        }
+        
         .donate-btn {
           background-color: #1a4b8c;
           color: white;
@@ -294,18 +374,38 @@ const DonationModal: React.FC<DonationModalProps> = ({
           font-size: 1rem;
           cursor: pointer;
           width: 100%;
-          transition: background-color 0.3s;
+          transition: all 0.3s;
           font-weight: 600;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
         }
         
         .donate-btn:hover:not(:disabled) {
           background-color: #0d3a73;
+          transform: translateY(-1px);
         }
         
         .donate-btn:disabled {
           background-color: #6c757d;
           cursor: not-allowed;
           opacity: 0.6;
+          transform: none;
+        }
+        
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid transparent;
+          border-top: 2px solid white;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
         }
         
         .status-message {

@@ -15,12 +15,12 @@ const EventDetail: React.FC = () => {
           <div className="detail-card">
             <i className="fas fa-calendar-alt"></i>
             <h3>Date & Time</h3>
-            <p className='text-gray-900'><strong>Saturday, October 18, 2025</strong><br />7:00 AM - 12:00 PM</p>
+            <p className='text-gray-900'><strong>Saturday, October 18, 2025</strong><br />6:30 AM - 1:00 PM</p>
           </div>
           <div className="detail-card">
             <i className="fas fa-walking"></i>
             <h3>Route</h3>
-            <p className='text-gray-900'><strong>5km scenic walk</strong> through Mukuru<br />Starting and ending at the church</p>
+            <p className='text-gray-900'><strong>6km Family Route and 12km Extended Route( for advanced walkers)</strong> through Mukuru<br />Starting and ending at the church</p>
           </div>
         </div>
       </div>

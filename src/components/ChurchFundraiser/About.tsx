@@ -10,42 +10,42 @@ const About: React.FC = () => {
   const churchImages = [
     {
       id: 1,
-      src: "/images/church/church-before.jpg",
+      src: "/About/church2.png",
       alt: "St. Mary's Catholic Parish before demolition",
       title: "The Original Church",
       description: "Our beloved church building that served the community for decades"
     },
     {
       id: 2,
-      src: "/images/church/demolition-progress.jpg",
+      src: "/About/img-4.png",
       alt: "During demolition process",
       title: "Demolition Phase",
       description: "Making way for the new church building"
     },
     {
       id: 3,
-      src: "/images/church/construction-phase1.jpg",
+      src: "/About/img-2.png",
       alt: "Phase 1 construction progress",
       title: "Phase 1 Construction",
       description: "Foundation work and initial structure"
     },
     {
       id: 4,
-      src: "/images/church/current-progress.jpg",
+      src: "/About/img-1.png",
       alt: "Current construction progress",
       title: "Current Progress",
       description: "Ongoing work for Phase 2 construction"
     },
     {
       id: 5,
-      src: "/images/church/architectural-render.jpg",
+      src: "/About/Church.png",
       alt: "Architectural rendering of new church",
       title: "Future Vision",
       description: "Architectural design of the completed church"
     },
     {
       id: 6,
-      src: "/images/church/community-gathering.jpg",
+      src: "/About/congregation copy.png",
       alt: "Community gatherings during construction",
       title: "Community Spirit",
       description: "Our congregation remains united throughout this journey"
@@ -58,7 +58,7 @@ const About: React.FC = () => {
     
     const interval = setInterval(() => {
       nextSlide();
-    }, 5000); // Change slide every 5 seconds
+    }, 4000); // Change slide every 5 seconds
 
     return () => clearInterval(interval);
   }, [currentSlide, isPaused]);
