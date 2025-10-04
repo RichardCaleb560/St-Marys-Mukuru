@@ -1,6 +1,22 @@
 // app/api/mpesa/stk-push/route.ts
 import { NextResponse } from "next/server";
 
+interface STKPushResponse {
+  MerchantRequestID?: string;
+  CheckoutRequestID?: string;
+  ResponseCode?: string;
+  ResponseDescription?: string;
+  CustomerMessage?: string;
+  errorCode?: string;
+  errorMessage?: string;
+  requestId?: string;
+}
+
+interface TokenResponse {
+  access_token: string;
+  expires_in?: string;
+}
+
 export async function POST(req: Request) {
   try {
     const { phoneNumber, amount } = await req.json();
@@ -41,7 +57,15 @@ export async function POST(req: Request) {
       );
     }
 
-    const { access_token } = await tokenRes.json();
+    const tokenData: TokenResponse = await tokenRes.json();
+    const { access_token } = tokenData;
+
+    if (!access_token) {
+      return NextResponse.json(
+        { success: false, error: "Failed to get access token" },
+        { status: 500 }
+      );
+    }
 
     // Step 2: Call STK push helper
     const stkResponse = await initiateSTKPush(
@@ -62,9 +86,11 @@ export async function POST(req: Request) {
         data: stkResponse,
       });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
+    console.error('STK Push error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
     return NextResponse.json(
-      { success: false, error: "Failed to initiate STK push", details: error.message || error },
+      { success: false, error: "Failed to initiate STK push", details: errorMessage },
       { status: 500 }
     );
   }
@@ -88,10 +114,14 @@ async function initiateSTKPush(
   amount: number,
   accountReference: string,
   transactionDesc: string
-) {
-  const businessShortCode = process.env.MPESA_BUSINESS_SHORTCODE!;
-  const passkey = process.env.MPESA_PASSKEY!;
-  const callbackUrl = process.env.MPESA_CALLBACK_URL!;
+): Promise<STKPushResponse> {
+  const businessShortCode = process.env.MPESA_BUSINESS_SHORTCODE;
+  const passkey = process.env.MPESA_PASSKEY;
+  const callbackUrl = process.env.MPESA_CALLBACK_URL;
+
+  if (!businessShortCode || !passkey || !callbackUrl) {
+    throw new Error("Missing M-Pesa configuration");
+  }
 
   const timestamp = getTimestamp();
   const password = Buffer.from(businessShortCode + passkey + timestamp).toString("base64");
@@ -124,6 +154,6 @@ async function initiateSTKPush(
     body: JSON.stringify(payload),
   });
 
-  const data = await response.json();
+  const data: STKPushResponse = await response.json();
   return data;
 }

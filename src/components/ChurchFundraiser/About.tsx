@@ -1,5 +1,6 @@
 // components/About/About.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 
 const About: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -52,6 +53,10 @@ const About: React.FC = () => {
     }
   ];
 
+  const nextSlide = useCallback(() => {
+    setCurrentSlide((prev) => (prev + 1) % churchImages.length);
+  }, [churchImages.length]);
+
   // Auto-slide functionality
   useEffect(() => {
     if (isPaused) return;
@@ -61,11 +66,7 @@ const About: React.FC = () => {
     }, 4000); // Change slide every 5 seconds
 
     return () => clearInterval(interval);
-  }, [currentSlide, isPaused]);
-
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % churchImages.length);
-  };
+  }, [currentSlide, isPaused, nextSlide]);
 
   const prevSlide = () => {
     setCurrentSlide((prev) => (prev - 1 + churchImages.length) % churchImages.length);
@@ -91,7 +92,7 @@ const About: React.FC = () => {
           <div className="about-content">
             <div className="about-text">
               <p>
-                <strong>St. Mary's Catholic Parish in Mukuru</strong> is embarking on a significant journey of faith - 
+                <strong>St. Mary&apos;s Catholic Parish in Mukuru</strong> is embarking on a significant journey of faith - 
                 the construction of our new church. This sacred space will serve as a spiritual home for our growing community, 
                 a place of worship, fellowship, and service.
               </p>
@@ -131,7 +132,7 @@ const About: React.FC = () => {
             <div className="about-carousel">
               <h3 className="carousel-title">Our Journey in Pictures</h3>
               <p className="carousel-description">
-                Witness the transformation from our original church to the new spiritual home we're building together.
+                Witness the transformation from our original church to the new spiritual home we&apos;re building together.
               </p>
               
               <div 
@@ -152,10 +153,13 @@ const About: React.FC = () => {
                       onClick={() => openImageModal(image.src)}
                     >
                       <div className="slide-image-container">
-                        <img 
+                        <Image 
                           src={image.src} 
                           alt={image.alt}
                           className="slide-image"
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                          style={{ objectFit: 'cover' }}
                         />
                         <div className="slide-overlay">
                           <div className="slide-info">
@@ -201,11 +205,15 @@ const About: React.FC = () => {
                     onClick={() => goToSlide(index)}
                     aria-label={`View ${image.title}`}
                   >
-                    <img 
-                      src={image.src} 
-                      alt={image.alt}
-                      className="thumbnail-image"
-                    />
+                    <div className="thumbnail-image-container">
+                      <Image 
+                        src={image.src} 
+                        alt={image.alt}
+                        fill
+                        sizes="50px"
+                        style={{ objectFit: 'cover' }}
+                      />
+                    </div>
                   </button>
                 ))}
               </div>
@@ -221,11 +229,15 @@ const About: React.FC = () => {
             <button className="close-modal-btn" onClick={closeImageModal} aria-label="Close image">
               <i className="fas fa-times"></i>
             </button>
-            <img 
-              src={selectedImage} 
-              alt="Enlarged view" 
-              className="enlarged-image"
-            />
+            <div className="enlarged-image-container">
+              <Image 
+                src={selectedImage} 
+                alt="Enlarged view" 
+                fill
+                sizes="(max-width: 768px) 95vw, (max-width: 1200px) 85vw, 75vw"
+                style={{ objectFit: 'contain' }}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -394,15 +406,6 @@ const About: React.FC = () => {
           overflow: hidden;
         }
         
-        .slide-image {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-        
         .slide-overlay {
           position: absolute;
           top: 0;
@@ -522,6 +525,7 @@ const About: React.FC = () => {
           border: 2px solid transparent;
           padding: 0;
           background: none;
+          position: relative;
         }
         
         .thumbnail:hover {
@@ -533,10 +537,10 @@ const About: React.FC = () => {
           border-color: #1a4b8c;
         }
         
-        .thumbnail-image {
+        .thumbnail-image-container {
+          position: relative;
           width: 100%;
           height: 100%;
-          object-fit: cover;
         }
         
         /* Image Modal Styles */
@@ -558,16 +562,14 @@ const About: React.FC = () => {
           position: relative;
           max-width: 95%;
           max-height: 95%;
-          width: auto;
-          height: auto;
+          width: 100%;
+          height: 100%;
         }
         
-        .enlarged-image {
-          max-width: 100%;
-          max-height: 85vh;
-          object-fit: contain;
-          border-radius: 8px;
-          display: block;
+        .enlarged-image-container {
+          position: relative;
+          width: 100%;
+          height: 100%;
         }
         
         .close-modal-btn {
@@ -586,6 +588,7 @@ const About: React.FC = () => {
           display: flex;
           align-items: center;
           justify-content: center;
+          z-index: 1001;
         }
         
         .close-modal-btn:hover {

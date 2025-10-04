@@ -132,7 +132,7 @@ const DonationModal: React.FC<DonationModalProps> = ({
           phoneNumber: formattedPhone,
           amount: amount,
           accountReference: 'Church Donation',
-          transactionDesc: `Donation to St. Mary's Church Construction`,
+          transactionDesc: `Donation to St. Mary&apos;s Church Construction`,
         }),
       });
 
@@ -234,7 +234,7 @@ const DonationModal: React.FC<DonationModalProps> = ({
           <ol>
             <li>Enter your M-Pesa registered phone number</li>
             <li>Enter donation amount (minimum KES 10)</li>
-            <li>Click "Donate via M-Pesa"</li>
+            <li>Click &quot;Donate via M-Pesa&quot;</li>
             <li>Check your phone for STK push prompt</li>
             <li>Enter your M-Pesa PIN to complete donation</li>
           </ol>

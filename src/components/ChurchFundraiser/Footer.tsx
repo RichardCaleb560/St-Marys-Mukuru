@@ -1,7 +1,5 @@
 import "@fortawesome/fontawesome-free/css/all.min.css";
-
 import React from 'react';
-
 
 const Footer: React.FC = () => {
   return (
@@ -11,7 +9,7 @@ const Footer: React.FC = () => {
           <div className="footer-section">
             <h3>Contact Us</h3>
             <div className="contact-info">
-              <p><i className="fas fa-map-marker-alt"></i> St. Mary's Catholic Parish, Mukuru, Nairobi</p>
+              <p><i className="fas fa-map-marker-alt"></i> St. Mary&apos;s Catholic Parish, Mukuru, Nairobi</p>
               <p><i className="fas fa-phone"></i> +254 700 895 024 | 0768-578-156</p>
               <p><i className="fas fa-envelope"></i> st.maryscparishmukuru@gmail.com</p>
             </div>
@@ -37,8 +35,8 @@ const Footer: React.FC = () => {
         </div>
        
         <div className="copyright">
-        &copy; 2025 St Marys Mukuru Parish. All rights reserved. <br/> Designed by <a href="http://epicsoftwares.shop/">Oduor Joseph Owang</a> 
-      </div>
+          &copy; 2025 St Marys Mukuru Parish. All rights reserved. <br/> Designed by <a href="http://epicsoftwares.shop/">Oduor Joseph Owang</a> 
+        </div>
       </div>
 
       <style jsx>{`

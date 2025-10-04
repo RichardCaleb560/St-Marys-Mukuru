@@ -10,7 +10,7 @@ const EventDetail: React.FC = () => {
           <div className="detail-card">
             <i className="fas fa-map-marker-alt"></i>
             <h3>Location</h3>
-            <p className='text-gray-900'><strong>St. Mary's Catholic Parish Grounds</strong><br />Mukuru, Nairobi</p>
+            <p className='text-gray-900'><strong>St. Mary&apos;s Catholic Parish Grounds</strong><br />Mukuru, Nairobi</p>
           </div>
           <div className="detail-card">
             <i className="fas fa-calendar-alt"></i>

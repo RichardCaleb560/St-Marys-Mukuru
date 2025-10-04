@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Image from 'next/image';
 
 interface MerchandiseProps {
   onProductPurchase: (productName: string, price: string) => void;
@@ -38,7 +39,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
     {
       name: "Charity Walk T-Shirt (Adult)",
       price: 2000,
-      description: "High-quality cotton t-shirt with the St. Mary's Charity Walk design. Available in sizes S, M, L, XL, XXL.",
+      description: "High-quality cotton t-shirt with the St. Mary&apos;s Charity Walk design. Available in sizes S, M, L, XL, XXL.",
       image: "/Merchandise/Adult.png",
       category: 'adult'
     },
@@ -245,7 +246,14 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
             {products.map((product, index) => (
               <div key={index} className="product-card">
                 <div className="product-image">
-                  <img src={product.image} alt={product.name} className='product-img' />
+                  <Image 
+                    src={product.image} 
+                    alt={product.name} 
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    style={{ objectFit: 'cover' }}
+                    className='product-img'
+                  />
                 </div>
                 <div className="product-info">
                   <h3>{product.name}</h3>
@@ -278,7 +286,13 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
             <div className="modal-body">
               <div className="product-summary">
                 <div className="product-image-small">
-                  <img src={selectedProduct.image} alt={selectedProduct.name} />
+                  <Image 
+                    src={selectedProduct.image} 
+                    alt={selectedProduct.name}
+                    width={60}
+                    height={60}
+                    style={{ objectFit: 'cover' }}
+                  />
                 </div>
                 <div className="product-details">
                   <h4>{selectedProduct.name}</h4>
@@ -380,7 +394,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
                 <ol>
                   <li>{(selectedProduct.category === 'adult' || selectedProduct.category === 'youth') ? 'Select your preferred size and ' : ''}Confirm the quantity of shirt(s) you want to purchase</li>
                   <li>Enter your M-Pesa registered phone number</li>
-                  <li>Click "Pay with M-Pesa"</li>
+                  <li>Click &quot;Pay with M-Pesa&quot;</li>
                   <li>Check your phone for STK push prompt</li>
                   <li>Enter your M-Pesa PIN to complete payment</li>
                 </ol>
@@ -430,13 +444,10 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           align-items: center;
           justify-content: center;
           overflow: hidden;
+          position: relative;
         }
         
         .product-img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
           transition: transform 0.3s ease;
         }
         
@@ -586,12 +597,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           border-radius: 6px;
           overflow: hidden;
           flex-shrink: 0;
-        }
-        
-        .product-image-small img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
+          position: relative;
         }
         
         .product-details h4 {
