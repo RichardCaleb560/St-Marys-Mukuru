@@ -51,7 +51,7 @@ const ChurchFundraiser: React.FC = () => {
     <>
       <Head>
         <title>St. Mary&apos;s Catholic Parish Mukuru - Church Construction Fundraiser</title>
-        <meta name="description" content="Support St. Mary&apos;s Catholic Parish Mukuru in building our new church through donations and purchasing charity walk t-shirts." />
+        <meta name="description" content="Support St. Mary&apos;s Catholic Parish Mukuru in building our new church through donations and purchasing charity walk t-shirts., initial-scale=1.0, /mary.jpg" property="og:image" />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
       </Head>
 

@@ -45,7 +45,7 @@ const MPESA_CONFIG: Record<MpesaEnvironment, MpesaConfig> = {
     defaultShortCode: "",
     defaultPasskey: "",
     defaultTillNumber: "",
-    transactionType: "CustomerBuyGoodsOnline"
+    transactionType: "CustomerPayBillOnline"
   }
 };
 

@@ -16,16 +16,20 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
         <p className="tagline">Step In Faith - For Church Construction</p>
         
         <div className="header-content">
-          <h2 className="event-title">Charity Walk</h2>
-          <p className="event-subtitle">Join us in building our church</p>
-          <p className="event-date">October 18, 2025</p>
-          <button 
-            className="cta-button" 
-            onClick={onDonateClick}
-          >
-            Donate Now
-          </button>
-          <a href="#merchandise" className="cta-button">Buy T-Shirts</a>
+          <div className="header-text">
+            <h2 className="event-title">Charity Walk</h2>
+            <p className="event-subtitle">Join us in building our church</p>
+            <p className="event-date">October 18, 2025</p>
+            <div className="cta-buttons">
+              <button 
+                className="cta-button" 
+                onClick={onDonateClick}
+              >
+                Donate Now
+              </button>
+              <a href="#merchandise" className="cta-button secondary">Buy T-Shirts</a>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -38,6 +42,15 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
           padding: 20px 0;
           text-align: center;
           position: relative;
+          display: flex;
+          align-items: center;
+        }
+        
+        .container {
+          width: 100%;
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 0 20px;
         }
         
         .logo {
@@ -57,7 +70,16 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
         }
         
         .header-content {
+          display: flex;
+          justify-content: center;
+          align-items: center;
           padding: 40px 0;
+          width: 100%;
+        }
+        
+        .header-text {
+          max-width: 800px;
+          margin: 0 auto;
         }
         
         .event-title {
@@ -79,6 +101,13 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
           color: var(--secondary);
         }
         
+        .cta-buttons {
+          display: flex;
+          justify-content: center;
+          gap: 20px;
+          flex-wrap: wrap;
+        }
+        
         .cta-button {
           display: inline-block;
           background-color: var(--secondary);
@@ -89,9 +118,15 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
           font-weight: bold;
           font-size: 1.1rem;
           transition: all 0.3s ease;
-          margin: 0 10px 20px;
           border: none;
           cursor: pointer;
+          min-width: 150px;
+        }
+        
+        .cta-button.secondary {
+          background-color: transparent;
+          color: white;
+          border: 2px solid var(--secondary);
         }
         
         .cta-button:hover {
@@ -100,9 +135,47 @@ const Header: React.FC<HeaderProps> = ({ onDonateClick }) => {
           box-shadow: var(--shadow);
         }
         
+        .cta-button.secondary:hover {
+          background-color: var(--secondary);
+          color: var(--dark);
+        }
+        
         @media (max-width: 768px) {
+          .header {
+            min-height: auto;
+            padding: 40px 0;
+          }
+          
           .event-title {
             font-size: 2rem;
+          }
+          
+          .cta-buttons {
+            flex-direction: column;
+            align-items: center;
+          }
+          
+          .cta-button {
+            width: 200px;
+            margin: 5px 0;
+          }
+        }
+        
+        @media (max-width: 480px) {
+          .church-name {
+            font-size: 1.4rem;
+          }
+          
+          .event-title {
+            font-size: 1.8rem;
+          }
+          
+          .event-subtitle {
+            font-size: 1.2rem;
+          }
+          
+          .event-date {
+            font-size: 1.4rem;
           }
         }
       `}</style>
