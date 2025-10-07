@@ -40,21 +40,21 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
       name: "Charity Walk T-Shirt (Adult)",
       price: 2000,
       description: "High-quality cotton t-shirt with the St. Mary&apos;s Charity Walk design. Available in sizes S, M, L, XL, XXL.",
-      image: "/Merchandise/Adult.png",
+      image: "/merchandise/Adult.png",
       category: 'adult'
     },
     {
       name: "Charity Walk T-Shirt (Youth)",
       price: 1500,
       description: "For our Future, The Youths. Also Available in all sizes.",
-      image: "/Merchandise/youth.png",
+      image: "/merchandise/youth.png",
       category: 'youth'
     },
     {
       name: "Children T-Shirt",
       price: 1000,
       description: "Perfect for younger participants below the age of 11",
-      image: "/Merchandise/kid.png",
+      image: "/merchandise/kid.png",
       category: 'children'
     },
   ];
