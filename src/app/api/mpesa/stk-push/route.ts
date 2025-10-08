@@ -45,7 +45,7 @@ const MPESA_CONFIG: Record<MpesaEnvironment, MpesaConfig> = {
     defaultShortCode: "",
     defaultPasskey: "",
     defaultTillNumber: "",
-    transactionType: "CustomerPayBillOnline"
+    transactionType: "CustomerBuyGoodsOnline"
   }
 };
 
@@ -63,8 +63,8 @@ export async function POST(req: Request) {
           example: {
             phoneNumber: "254712345678",
             amount: 1,
-            accountReference: "Test Store",
-            transactionDesc: "Test payment"
+            accountReference: "St Marys Mukuru Parish",
+            transactionDesc: "Charity in Faith Donation"
           }
         },
         { status: 400 }
