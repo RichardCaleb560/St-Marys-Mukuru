@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
+import toast from 'react-hot-toast';
 
 interface MerchandiseProps {
   onProductPurchase: (productName: string, price: string) => void;
@@ -34,6 +35,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
   const [selectedSize, setSelectedSize] = useState<string>('');
+  const [showSizeAlert, setShowSizeAlert] = useState(false);
 
   const products: Product[] = [
     {
@@ -68,6 +70,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
     setPhoneNumber('');
     setSelectedSize('');
     setStatusMessage(null);
+    setShowSizeAlert(false);
     setPurchaseModalOpen(true);
   };
 
@@ -78,7 +81,14 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
     setSelectedSize('');
     setPhoneNumber('');
     setQuantity(1);
-    
+    setShowSizeAlert(false);
+  };
+
+  // Show size alert toast
+  const showSizeAlertToast = () => {
+    setShowSizeAlert(true);
+    // Auto hide after 4 seconds
+    setTimeout(() => setShowSizeAlert(false), 5000);
   };
 
   // Enhanced phone validation that accepts multiple formats
@@ -165,9 +175,9 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
       return;
     }
 
-    // Check if size is required but not selected
+    // Check if size is required but not selected - show toast alert
     if ((selectedProduct.category === 'adult' || selectedProduct.category === 'youth') && !selectedSize) {
-      showStatusMessage('Please select a size for your t-shirt', 'error');
+      showSizeAlertToast();
       return;
     }
 
@@ -198,7 +208,9 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
       const result: STKPushResponse = await response.json();
 
       if (!response.ok) {
+        toast.success('Payment initiation failed, Please try again');
         throw new Error(result.error || 'Failed to initiate payment');
+
       }
 
       if (result.success && result.data) {
@@ -207,13 +219,16 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           `STK push sent to ${phoneNumber}. Please check your phone to complete payment of KES ${totalAmount} for ${quantity} ${selectedProduct.name}${sizeMessage}.`, 
           'success'
         );
+        toast.success(  `STK push sent to ${phoneNumber}. Please check your phone to complete payment of KES ${totalAmount} for ${quantity} ${selectedProduct.name}${sizeMessage}.`, 
+        )
         
         // Close modal after successful initiation
         setTimeout(() => {
           closeModal();
           onProductPurchase(selectedProduct.name, `KES ${totalAmount}`);
-        }, 3000);
+        }, 5000);
       } else {
+        toast.error(result.message || 'Payment initiation failed, Please try again');
         throw new Error(result.message || 'Payment initiation failed');
       }
 
@@ -223,6 +238,7 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
         error instanceof Error ? error.message : 'Failed to initiate payment. Please try again.',
         'error'
       );
+      toast.error("Something went wrong. Try again  ❌");
     } finally {
       setIsProcessing(false);
     }
@@ -316,6 +332,11 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
                       </button>
                     ))}
                   </div>
+                  {!selectedSize && (
+                    <div className="size-hint">
+                      ⚠️ Please select your t-shirt size
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -401,6 +422,23 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
               </div>
             </div>
           </div>
+
+          {/* Size Alert Toast */}
+          {showSizeAlert && (
+            <div className="size-alert-toast">
+              <div className="toast-icon">⚠️</div>
+              <div className="toast-content">
+                <div className="toast-title">Size Required</div>
+                <div className="toast-message">Please select a t-shirt size before purchasing</div>
+              </div>
+              <button 
+                className="toast-close"
+                onClick={() => setShowSizeAlert(false)}
+              >
+                &times;
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -661,6 +699,17 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           color: #28a745;
           font-weight: 500;
         }
+
+        /* Size Hint */
+        .size-hint {
+          font-size: 0.85rem;
+          color: #dc3545;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          margin-top: 5px;
+        }
         
         /* Size Options Styles */
         .size-options {
@@ -816,6 +865,76 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
           margin-bottom: 5px;
         }
 
+        /* Size Alert Toast Styles */
+        .size-alert-toast {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          background: #fff3cd;
+          border: 1px solid #ffeaa7;
+          border-radius: 8px;
+          padding: 16px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          z-index: 1001;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 300px;
+          max-width: 400px;
+          animation: slideInToast 0.3s ease-out;
+        }
+
+        .toast-icon {
+          font-size: 20px;
+          flex-shrink: 0;
+        }
+
+        .toast-content {
+          flex: 1;
+        }
+
+        .toast-title {
+          font-weight: 600;
+          color: #856404;
+          margin-bottom: 4px;
+        }
+
+        .toast-message {
+          color: #856404;
+          font-size: 0.9rem;
+        }
+
+        .toast-close {
+          background: none;
+          border: none;
+          font-size: 18px;
+          cursor: pointer;
+          color: #856404;
+          padding: 4px;
+          width: 24px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 4px;
+          transition: background-color 0.2s;
+        }
+
+        .toast-close:hover {
+          background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        @keyframes slideInToast {
+          from {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
+        }
+
         /* Responsive Design */
         @media (max-width: 768px) {
           .modal-content {
@@ -831,6 +950,14 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
             padding: 8px 12px;
             font-size: 0.9rem;
           }
+
+          .size-alert-toast {
+            left: 15px;
+            right: 15px;
+            top: 15px;
+            min-width: auto;
+            max-width: none;
+          }
         }
 
         @media (max-width: 480px) {
@@ -842,6 +969,10 @@ const Merchandise: React.FC<MerchandiseProps> = ({ onProductPurchase }) => {
             flex: 1;
             min-width: 50px;
             text-align: center;
+          }
+
+          .size-alert-toast {
+            padding: 12px;
           }
         }
       `}</style>

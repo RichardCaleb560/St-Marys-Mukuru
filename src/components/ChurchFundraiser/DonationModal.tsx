@@ -1,5 +1,6 @@
-// components/DonationModal.tsx
+//  the top component
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 
 interface DonationModalProps {
   isOpen: boolean;
@@ -139,18 +140,23 @@ const DonationModal: React.FC<DonationModalProps> = ({
       const result: STKPushResponse = await response.json();
 
       if (!response.ok) {
+        toast.error(result.error || 'Donation initiation failed, Please try again');
         throw new Error(result.error || 'Failed to initiate donation');
+        
       }
 
       if (result.success && result.data) {
         // Success message will be handled by parent component
+        toast.success("STK push initiated. Check your phone to complete the donation 📲.");
         console.log('STK push initiated successfully:', result.data);
+        
         
         // Close modal after successful initiation
         setTimeout(() => {
           onClose();
-        }, 3000);
+        }, 5000);
       } else {
+        toast.error(result.message || 'Donation initiation failed, Please try again  ❌');
         throw new Error(result.message || 'Donation initiation failed');
       }
 

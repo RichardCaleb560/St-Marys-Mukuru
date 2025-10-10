@@ -1,5 +1,7 @@
-// app/api/mpesa/stk-push/route.ts
 import { NextResponse } from "next/server";
+import { createAdminClient } from "../../../lib/supabase";
+
+const supabase = createAdminClient();
 
 interface STKPushResponse {
   MerchantRequestID?: string;
@@ -49,9 +51,21 @@ const MPESA_CONFIG: Record<MpesaEnvironment, MpesaConfig> = {
   }
 };
 
+const getCallbackUrl = () => {
+  // For both production and development, use the environment variable
+  if (process.env.MPESA_CALLBACK_URL) {
+    return process.env.MPESA_CALLBACK_URL;
+  }
+  
+  // Fallback for development - but this won't work with M-Pesa
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  console.warn('⚠️ Using HTTP callback URL - this may not work with M-Pesa');
+  return `${appUrl}/api/mpesa/callback`;
+}
+
 export async function POST(req: Request) {
   try {
-    const { phoneNumber, amount, accountReference, transactionDesc } = await req.json();
+    const { phoneNumber, amount, accountReference, transactionDesc, productName, quantity, size } = await req.json();
 
     // Enhanced validation
     if (!phoneNumber || !amount) {
@@ -131,6 +145,42 @@ export async function POST(req: Request) {
 
     // Enhanced response
     if (stkResponse.ResponseCode === "0") {
+      // Save initial transaction record to database
+      try {
+        const transactionData = {
+          merchant_request_id: stkResponse.MerchantRequestID!,
+          checkout_request_id: stkResponse.CheckoutRequestID!,
+          result_code: 0, // pending
+          result_description: "STK Push initiated - pending user input",
+          amount: amount,
+          phone_number: formattedPhone,
+          status: "pending",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+
+        // Add optional product details if provided
+        const extendedData: any = { ...transactionData };
+        if (productName) extendedData.product_name = productName;
+        if (quantity) extendedData.quantity = quantity;
+        if (size) extendedData.size = size;
+
+        const { error: dbError, data: dbData } = await supabase
+          .from("mpesa_transactions")
+          .insert([extendedData])
+          .select();
+
+        if (dbError) {
+          console.error("❌ Failed to save initial transaction:", dbError);
+          // Don't fail the request - STK push was successful
+        } else {
+          console.log("✅ Initial transaction record saved:", dbData?.[0]?.id);
+        }
+      } catch (dbError) {
+        console.error("❌ Error saving initial transaction:", dbError);
+        // Don't fail the request - STK push was successful
+      }
+
       return NextResponse.json({ 
         success: true, 
         message: "STK push initiated successfully. Check your phone to complete payment.",
@@ -213,7 +263,7 @@ function validateMpesaConfig(environment: MpesaEnvironment): { isValid: boolean;
   if (!consumerSecret) errors.push('MPESA_CONSUMER_SECRET is required');
   if (!businessShortCode) errors.push('MPESA_BUSINESS_SHORTCODE is required');
   if (!passkey) errors.push('MPESA_PASSKEY is required');
-  if (!callbackUrl) errors.push('MPEMA_CALLBACK_URL is required');
+  if (!callbackUrl) errors.push('MPESA_CALLBACK_URL is required');
 
   // Enhanced validation for production
   if (environment === 'production') {
@@ -417,7 +467,7 @@ async function initiateSTKPush(
     PartyA: phoneNumber,
     PartyB: config.tillNumber,
     PhoneNumber: phoneNumber,
-    CallBackURL: config.callbackUrl,
+    CallBackURL: getCallbackUrl(),
     AccountReference: accountReference,
     TransactionDesc: transactionDesc,
   };
@@ -460,7 +510,7 @@ async function initiateSTKPush(
   }
 }
 
-// Helper functions (keep the same)
+// Helper functions
 function getTimestamp(): string {
   const now = new Date();
   const year = now.getFullYear().toString();

@@ -127,7 +127,7 @@ const Donation: React.FC<DonationProps> = ({
           phoneNumber: formattedPhone,
           amount: amount,
           accountReference: 'Church Donation',
-          transactionDesc: `Donation to St. Mary's Church Construction`,
+          transactionDesc: `Donation to St. Mary&apos;s Church Constructiono`,
         }),
       });
 
@@ -150,7 +150,7 @@ const Donation: React.FC<DonationProps> = ({
       }
 
     } catch (error) {
-      toast.error("Something went wrong. Try again later ❌");
+      toast.error("Something went wrong. Try again  ❌");
       console.error('STK Push error:', error);
       // Error handling is managed by parent component
     } finally {

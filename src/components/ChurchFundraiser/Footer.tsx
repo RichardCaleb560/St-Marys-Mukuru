@@ -26,10 +26,8 @@ const Footer: React.FC = () => {
           <div className="footer-section">
             <h3>Follow Us</h3>
             <div className="social-links">
-              <a href="#"><i className="fab fa-facebook-f"></i></a>
-              <a href="#"><i className="fab fa-twitter"></i></a>
-              <a href="#"><i className="fab fa-instagram"></i></a>
-              <a href="#"><i className="fab fa-youtube"></i></a>
+              <a href="https://web.facebook.com/stmaryscatholicparishmukuru/?_rdc=1&_rdr#"><i className="fab fa-facebook-f"></i></a>
+              <a href="https://www.youtube.com/@st.maryscatholicparishmuku8152"><i className="fab fa-youtube"></i></a>
             </div>
           </div>
         </div>
