@@ -11,13 +11,25 @@ import Merchandise from './Merchandise';
 import Footer from './Footer';
 import DonationModal from './DonationModal';
 
+interface DonationData {
+  phone: string;
+  amount: string;
+  modalPhone: string;
+  modalAmount: string;
+}
+
+interface StatusMessage {
+  text: string;
+  type: 'success' | 'error';
+}
+
 const ChurchFundraiser: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
-  const [modalStatusMessage, setModalStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
+  const [modalStatusMessage, setModalStatusMessage] = useState<StatusMessage | null>(null);
 
   // Form state
-  const [donationData, setDonationData] = useState({
+  const [donationData, setDonationData] = useState<DonationData>({
     phone: '',
     amount: '',
     modalPhone: '',
@@ -51,7 +63,12 @@ const ChurchFundraiser: React.FC = () => {
     <>
       <Head>
         <title>St. Mary&apos;s Catholic Parish Mukuru - Church Construction Fundraiser</title>
-        <meta name="description" content="Support St. Mary&apos;s Catholic Parish Mukuru in building our new church through donations and purchasing charity walk t-shirts., initial-scale=1.0, /mary.jpg" property="og:image" />
+        <meta 
+          name="description" 
+          content="Support St. Mary's Catholic Parish Mukuru in building our new church through donations and purchasing charity walk t-shirts." 
+        />
+        <meta property="og:image" content="/mary.jpg" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
       </Head>
 

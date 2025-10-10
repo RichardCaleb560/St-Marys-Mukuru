@@ -31,6 +31,22 @@ interface MpesaConfig {
   transactionType: string;
 }
 
+// Define interface for transaction data
+interface TransactionData {
+  merchant_request_id: string;
+  checkout_request_id: string;
+  result_code: number;
+  result_description: string;
+  amount: number;
+  phone_number: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  product_name?: string;
+  quantity?: number;
+  size?: string;
+}
+
 // Environment configuration with proper typing
 const MPESA_CONFIG: Record<MpesaEnvironment, MpesaConfig> = {
   sandbox: {
@@ -51,7 +67,7 @@ const MPESA_CONFIG: Record<MpesaEnvironment, MpesaConfig> = {
   }
 };
 
-const getCallbackUrl = () => {
+const getCallbackUrl = (): string => {
   // For both production and development, use the environment variable
   if (process.env.MPESA_CALLBACK_URL) {
     return process.env.MPESA_CALLBACK_URL;
@@ -147,7 +163,7 @@ export async function POST(req: Request) {
     if (stkResponse.ResponseCode === "0") {
       // Save initial transaction record to database
       try {
-        const transactionData = {
+        const transactionData: TransactionData = {
           merchant_request_id: stkResponse.MerchantRequestID!,
           checkout_request_id: stkResponse.CheckoutRequestID!,
           result_code: 0, // pending
@@ -160,7 +176,7 @@ export async function POST(req: Request) {
         };
 
         // Add optional product details if provided
-        const extendedData: any = { ...transactionData };
+        const extendedData: TransactionData = { ...transactionData };
         if (productName) extendedData.product_name = productName;
         if (quantity) extendedData.quantity = quantity;
         if (size) extendedData.size = size;
@@ -176,7 +192,7 @@ export async function POST(req: Request) {
         } else {
           console.log("✅ Initial transaction record saved:", dbData?.[0]?.id);
         }
-      } catch (dbError) {
+      } catch (dbError: unknown) {
         console.error("❌ Error saving initial transaction:", dbError);
         // Don't fail the request - STK push was successful
       }
@@ -212,7 +228,7 @@ export async function POST(req: Request) {
         error: "Failed to initiate STK push", 
         details: errorMessage,
         environment: process.env.MPESA_ENVIRONMENT || 'sandbox',
-        troubleshooting: getTroubleshootingTips(process.env.MPESA_ENVIRONMENT as MpesaEnvironment || 'sandbox', 'general')
+        troubleshooting: getTroubleshootingTips((process.env.MPESA_ENVIRONMENT as MpesaEnvironment) || 'sandbox', 'general')
       },
       { status: 500 }
     );
@@ -250,7 +266,7 @@ function getTroubleshootingTips(environment: MpesaEnvironment, issueType: 'token
 // Enhanced environment validation
 function validateMpesaConfig(environment: MpesaEnvironment): { isValid: boolean; errors: string[]; help?: string } {
   const errors: string[] = [];
-  let help: string = '';
+  let help = '';
 
   // Check required environment variables
   const consumerKey = process.env.MPESA_CONSUMER_KEY;
@@ -438,7 +454,7 @@ async function initiateSTKPush(
     if (config.businessShortCode === '174379') {
       throw new Error('Invalid Business ShortCode for production. Use your live business shortcode.');
     }
-    if (config.passkey.includes('bfb279f9')) {
+    if (config.passkey?.includes('bfb279f9')) {
       throw new Error('Invalid Passkey for production. Use your live passkey from Safaricom.');
     }
   }

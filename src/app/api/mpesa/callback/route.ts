@@ -3,11 +3,41 @@ import { createAdminClient } from "../../../lib/supabase";
 
 const supabase = createAdminClient();
 
+// Define proper TypeScript interfaces
+interface CallbackMetadataItem {
+  Name: string;
+  Value: string | number | null;
+}
+
+interface STKCallback {
+  MerchantRequestID: string;
+  CheckoutRequestID: string;
+  ResultCode: number;
+  ResultDesc: string;
+  CallbackMetadata?: {
+    Item: CallbackMetadataItem[];
+  };
+}
+
+interface CallbackData {
+  Body: {
+    stkCallback: STKCallback;
+  };
+}
+
+interface DatabaseError {
+  message: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+  stack?: string;
+}
+
 export async function POST(req: Request) {
   let checkoutRequestId = '';
   
   try {
-    const callbackData = await req.json();
+    const callbackData: CallbackData = await req.json();
 
     console.log("📞 M-Pesa Callback Received:", JSON.stringify(callbackData, null, 2));
 
@@ -29,11 +59,11 @@ export async function POST(req: Request) {
 
     console.log(`🔄 Processing callback for CheckoutRequestID: ${checkoutRequestId}, ResultCode: ${ResultCode}`);
 
-    // Extract metadata safely
-    const amount = CallbackMetadata?.Item?.find((i: any) => i.Name === "Amount")?.Value ?? null;
-    const mpesaReceiptNumber = CallbackMetadata?.Item?.find((i: any) => i.Name === "MpesaReceiptNumber")?.Value ?? null;
-    const transactionDate = CallbackMetadata?.Item?.find((i: any) => i.Name === "TransactionDate")?.Value ?? null;
-    const phoneNumber = CallbackMetadata?.Item?.find((i: any) => i.Name === "PhoneNumber")?.Value ?? null;
+    // Extract metadata safely with proper typing
+    const amount = CallbackMetadata?.Item?.find((i: CallbackMetadataItem) => i.Name === "Amount")?.Value ?? null;
+    const mpesaReceiptNumber = CallbackMetadata?.Item?.find((i: CallbackMetadataItem) => i.Name === "MpesaReceiptNumber")?.Value ?? null;
+    const transactionDate = CallbackMetadata?.Item?.find((i: CallbackMetadataItem) => i.Name === "TransactionDate")?.Value ?? null;
+    const phoneNumber = CallbackMetadata?.Item?.find((i: CallbackMetadataItem) => i.Name === "PhoneNumber")?.Value ?? null;
 
     // Database operation with better error handling
     let dbSuccess = false;
@@ -56,7 +86,7 @@ export async function POST(req: Request) {
             message: fetchError.message,
             code: fetchError.code,
             details: fetchError.details
-          });
+          } as DatabaseError);
         }
       }
 
@@ -104,7 +134,7 @@ export async function POST(req: Request) {
           code: dbOperation.error.code,
           details: dbOperation.error.details,
           hint: dbOperation.error.hint
-        });
+        } as DatabaseError);
       } else {
         console.log("✅ Payment successfully processed in database:", {
           checkoutRequestId,
@@ -116,10 +146,11 @@ export async function POST(req: Request) {
         dbSuccess = true;
       }
 
-    } catch (dbError: any) {
+    } catch (dbError: unknown) {
+      const error = dbError as DatabaseError;
       console.error("💥 Database operation exception:", {
-        message: dbError?.message || 'Unknown database error',
-        stack: dbError?.stack
+        message: error?.message || 'Unknown database error',
+        stack: error?.stack
       });
     }
 
@@ -131,10 +162,11 @@ export async function POST(req: Request) {
     // Always return success to Safaricom
     return NextResponse.json({ ResultCode: 0, ResultDesc: "Success" });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const err = error as DatabaseError;
     console.error("💥 Callback processing error:", {
-      message: error?.message || 'Unknown error',
-      stack: error?.stack,
+      message: err?.message || 'Unknown error',
+      stack: err?.stack,
       checkoutRequestId
     });
     // Still return success to M-Pesa to avoid repeated callbacks
